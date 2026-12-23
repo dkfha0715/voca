@@ -122,7 +122,46 @@ const $app=document.getElementById('app');
 let S={view:'home'};
 let P={url:null,zoom:2,text:'',busy:false,msg:'',gray:true,editor:null};
 
-function save(){if(ME)localStorage.setItem(dbKey(),JSON.stringify(db));}
+let SRV_UID=null;
+let SRV_READY=false;
+function save(){
+  if(window.VOCA_SERVER){
+    if(SRV_UID&&SRV_READY)VOCA_SERVER.save(SRV_UID,db).catch(()=>{});
+    return;
+  }
+  if(ME)localStorage.setItem(dbKey(),JSON.stringify(db));
+}
+function serverMsg(e){
+  const c=(e&&e.code)||'';
+  if(c==='auth/email-already-in-use')return '이미 가입된 이메일이에요. 로그인해 주세요.';
+  if(c==='auth/invalid-credential'||c==='auth/invalid-login-credentials'||c==='auth/wrong-password'||c==='auth/user-not-found')return '이메일이나 비밀번호가 맞지 않아요.';
+  if(c==='auth/invalid-email')return '이메일 형식을 확인해 주세요.';
+  if(c==='auth/weak-password')return '비밀번호는 6자 이상이어야 해요.';
+  if(c==='auth/too-many-requests')return '시도가 많았어요. 잠시 후 다시 해 주세요.';
+  return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.';
+}
+async function onServerUser(user){
+  if(!user){
+    SRV_UID=null;SRV_READY=false;ME=null;
+    db={sets:[],logs:[]};
+    S={view:'auth'};
+    render();
+    return;
+  }
+  SRV_UID=user.uid;ME=user.email;
+  try{
+    db=(await VOCA_SERVER.load(user.uid))||{sets:[],logs:[]};
+    SRV_READY=true;
+    A.err='';
+  }catch(e){
+    db={sets:[],logs:[]};
+    SRV_READY=false;
+    A.err='단어장을 불러오지 못했어요. 인터넷을 확인하고 다시 로그인해 주세요.';
+  }
+  if(!db.logs)db.logs=[];
+  S={view:'home'};
+  render();
+}
 function pad(n){return String(n).padStart(2,'0');}
 function ymOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1);}
 function todayKey(){const d=new Date();return ymOf(d)+'-'+pad(d.getDate());}
@@ -595,6 +634,17 @@ async function submitAuth(){
   A.email=email;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){A.err='이메일 형식을 확인해 주세요.';return render();}
   if(pw.length<6){A.err='비밀번호는 6자 이상이어야 해요.';return render();}
+  if(window.VOCA_SERVER){
+    try{
+      if(A.mode==='signup'){
+        if(pw!==pw2){A.err='비밀번호가 서로 달라요.';return render();}
+        await VOCA_SERVER.signup(email,pw);
+      }else{
+        await VOCA_SERVER.login(email,pw);
+      }
+    }catch(e){A.err=serverMsg(e);return render();}
+    return;
+  }
   const us=users();
   try{
     if(A.mode==='signup'){
@@ -618,14 +668,49 @@ function loginAs(email){
   render();
 }
 function logout(){
+  if(window.VOCA_SERVER){VOCA_SERVER.logout();return;}
   ME=null;localStorage.removeItem('voca.session');
   loadDb();
   S={view:'auth'};
   render();
 }
 
+window.addEventListener('voca-ready',()=>{
+  if(window.VOCA_SERVER){
+    ME=null;
+    VOCA_SERVER.onUser(onServerUser);
+  }
+});
 loadDb();
 render();
+</script>
+<script type="module">
+// 서버 로그인 설정: 아래 null을 Firebase 설정 객체로 바꾸면 서버 로그인과 기기 간 동기화가 켜집니다.
+// 예) const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+const FIREBASE_CONFIG = null;
+
+if (FIREBASE_CONFIG) {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+  const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = authMod.getAuth(app);
+  const fs = fsMod.getFirestore(app);
+  window.VOCA_SERVER = {
+    signup: (email, pw) => authMod.createUserWithEmailAndPassword(auth, email, pw),
+    login: (email, pw) => authMod.signInWithEmailAndPassword(auth, email, pw),
+    logout: () => authMod.signOut(auth),
+    onUser: (cb) => authMod.onAuthStateChanged(auth, cb),
+    load: async (uid) => {
+      const s = await fsMod.getDoc(fsMod.doc(fs, "users", uid));
+      return s.exists() ? JSON.parse(s.data().json) : null;
+    },
+    save: (uid, obj) => fsMod.setDoc(fsMod.doc(fs, "users", uid), { json: JSON.stringify(obj) }),
+  };
+} else {
+  window.VOCA_SERVER = null;
+}
+window.dispatchEvent(new Event("voca-ready"));
 </script>
 </body>
 </html>
