@@ -717,6 +717,8 @@ if (FIREBASE_CONFIG) {
   const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   const app = initializeApp(FIREBASE_CONFIG);
   const auth = authMod.getAuth(app);
+  // 한 번 로그인하면 이 브라우저에서 계속 로그인 상태를 유지합니다.
+  await authMod.setPersistence(auth, authMod.browserLocalPersistence);
   const fs = fsMod.getFirestore(app);
   window.VOCA_SERVER = {
     signup: (email, pw) => authMod.createUserWithEmailAndPassword(auth, email, pw),
