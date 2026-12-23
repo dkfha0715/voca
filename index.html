@@ -94,7 +94,7 @@ textarea{line-height:1.7;resize:vertical;min-height:160px}
 .cropwrap{position:relative;max-width:none}
 .cropwrap img{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .cropbox{position:absolute;border:2px solid #222;background:rgba(0,0,0,.12);display:none;pointer-events:none}
-.viewer.cropping{touch-action:none}
+.viewer{touch-action:none}
 .cropbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .pwwrap{position:relative}
 .pwwrap input{padding-right:78px}
@@ -454,12 +454,12 @@ function vPhoto(){
   <header class="top"><button class="btn small" onclick="closePhoto()">← 돌아가기</button><h1>사진으로 입력</h1><span style="width:70px"></span></header>
   <div class="card">
     <label class="btn dark photopick">📷 사진 고르거나 찍기<input type="file" accept="image/*" capture="environment" onchange="pickPhoto(this)" style="display:none"></label>
-    <p class="muted">단어장이나 책 사진을 올리면 글자를 읽어 줘요. 작은 글씨는 확대 막대를 밀어서 크게 보고 확인하세요.</p>
+    <p class="muted">두 손가락으로 벌리거나 모아서 확대·축소하세요. 영역 선택을 켠 뒤 읽을 부분을 한 손가락으로 드래그하세요.</p>
   </div>
   ${P.url?`
   <div class="card">
     <div class="zoombar"><span>확대</span><input type="range" min="1" max="5" step="0.25" value="${P.zoom}" oninput="setZoom(this.value)"><span id="zoomv">${Math.round(P.zoom*100)}%</span></div>
-    <div class="viewer${P.cropMode?' cropping':''}"><div id="cropwrap" class="cropwrap" style="width:${P.zoom*100}%"><img id="pimg" src="${P.url}" alt="올린 사진" draggable="false"><div id="cropbox" class="cropbox"></div></div></div>
+    <div id="viewer" class="viewer"><div id="cropwrap" class="cropwrap" style="width:${P.zoom*100}%"><img id="pimg" src="${P.url}" alt="올린 사진" draggable="false"><div id="cropbox" class="cropbox"></div></div></div>
     <div class="cropbar"><button class="btn small${P.cropMode?' dark':''}" onclick="toggleCropMode()">${P.cropMode?'영역 선택 끄기':'영역 선택 켜기'}</button><button class="btn small" onclick="clearCrop()">전체 사용</button><span class="muted">${P.crop?'선택한 부분만 읽어요':'지금은 사진 전체를 읽어요'}</span></div>
     <label class="muted" style="display:block;margin-top:12px"><input type="checkbox" ${P.gray?'checked':''} onchange="P.gray=this.checked"> 글씨 선명하게 (흑백·대비 보정)</label>
     <div class="actions"><button class="btn dark" onclick="runOcr()" ${P.busy?'disabled':''}>글자 읽기</button><span id="ocrmsg" class="muted">${esc(P.msg||'')}</span></div>
@@ -486,36 +486,81 @@ function updateCropBox(){
 }
 function toggleCropMode(){P.cropMode=!P.cropMode;render();}
 function clearCrop(){P.crop=null;P.msg='사진 전체를 읽습니다.';render();}
-let cropDrag=null;
+/* 두 손가락 확대·축소, 한 손가락 이동, 영역 선택 */
+const ptrs=new Map();
+let pinch0=null,pan0=null,cropDrag=null;
+const clamp01=v=>Math.min(1,Math.max(0,v));
 function fracPos(e){
   const w=document.getElementById('cropwrap');
   const r=w.getBoundingClientRect();
-  const cl=v=>Math.min(1,Math.max(0,v));
-  return {x:cl((e.clientX-r.left)/r.width),y:cl((e.clientY-r.top)/r.height)};
+  return {x:clamp01((e.clientX-r.left)/r.width),y:clamp01((e.clientY-r.top)/r.height)};
+}
+function inViewer(e){const v=document.getElementById('viewer');return !!(v&&v.contains(e.target));}
+function applyZoomLive(){
+  const cw=document.getElementById('cropwrap');
+  if(cw)cw.style.width=(P.zoom*100)+'%';
+  const sl=document.querySelector('.zoombar input[type=range]');
+  if(sl)sl.value=P.zoom;
+  const z=document.getElementById('zoomv');
+  if(z)z.textContent=Math.round(P.zoom*100)+'%';
 }
 document.addEventListener('pointerdown',e=>{
-  if(!P.cropMode||!document.getElementById('cropwrap')||!document.getElementById('cropwrap').contains(e.target))return;
-  const p=fracPos(e);
-  cropDrag={x0:p.x,y0:p.y};
-  P.crop={x0:p.x,y0:p.y,x1:p.x,y1:p.y};
-  updateCropBox();
+  if(!inViewer(e))return;
   e.preventDefault();
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const v=document.getElementById('viewer');
+  if(ptrs.size===2){
+    const [a,b]=[...ptrs.values()];
+    pinch0={d:Math.hypot(a.x-b.x,a.y-b.y)||1,zoom:P.zoom};
+    cropDrag=null;pan0=null;
+  }else if(ptrs.size===1){
+    if(P.cropMode){
+      const p=fracPos(e);
+      cropDrag={x0:p.x,y0:p.y};
+      P.crop={x0:p.x,y0:p.y,x1:p.x,y1:p.y};
+      updateCropBox();
+    }else{
+      pan0={x:e.clientX,y:e.clientY,sl:v.scrollLeft,st:v.scrollTop};
+    }
+  }
 });
 document.addEventListener('pointermove',e=>{
-  if(!cropDrag)return;
-  const p=fracPos(e);
-  P.crop={x0:cropDrag.x0,y0:cropDrag.y0,x1:p.x,y1:p.y};
-  updateCropBox();
-});
-document.addEventListener('pointerup',()=>{
-  if(!cropDrag)return;
-  cropDrag=null;
-  if(P.crop){
-    const c=normCrop(P.crop);
-    if((c.x1-c.x0)<0.03||(c.y1-c.y0)<0.03)P.crop=null;
+  if(!ptrs.has(e.pointerId))return;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const v=document.getElementById('viewer');
+  if(ptrs.size>=2&&pinch0){
+    const [a,b]=[...ptrs.values()];
+    const d=Math.hypot(a.x-b.x,a.y-b.y)||1;
+    P.zoom=Math.min(5,Math.max(1,pinch0.zoom*d/pinch0.d));
+    applyZoomLive();
+  }else if(ptrs.size===1){
+    if(cropDrag){
+      const p=fracPos(e);
+      P.crop={x0:cropDrag.x0,y0:cropDrag.y0,x1:p.x,y1:p.y};
+      updateCropBox();
+    }else if(pan0&&v){
+      v.scrollLeft=pan0.sl-(e.clientX-pan0.x);
+      v.scrollTop=pan0.st-(e.clientY-pan0.y);
+    }
   }
-  render();
 });
+function endPointer(e){
+  if(!ptrs.has(e.pointerId))return;
+  ptrs.delete(e.pointerId);
+  if(ptrs.size===0){
+    const wasCrop=!!cropDrag;
+    cropDrag=null;pinch0=null;pan0=null;
+    if(wasCrop&&P.crop){
+      const c=normCrop(P.crop);
+      if((c.x1-c.x0)<0.03||(c.y1-c.y0)<0.03)P.crop=null;
+    }
+    render();
+  }else{
+    pinch0=null;cropDrag=null;
+  }
+}
+document.addEventListener('pointerup',endPointer);
+document.addEventListener('pointercancel',endPointer);
 let tessPromise=null;
 function loadTesseract(){
   if(window.Tesseract)return Promise.resolve();
