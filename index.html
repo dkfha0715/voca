@@ -87,6 +87,10 @@ textarea{line-height:1.7;resize:vertical;min-height:160px}
 .viewer{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px;background:#fafafa;-webkit-overflow-scrolling:touch}
 .viewer img{display:block;height:auto;max-width:none}
 .ocrline{margin:10px 0 0}
+.pvwhead{font-weight:700;margin:14px 0 4px}
+.pvwrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 0;border-bottom:1px solid #eee}
+.pvwen{font-weight:700;word-break:break-word}
+.pvwko{color:#444;word-break:break-word}
 .pwwrap{position:relative}
 .pwwrap input{padding-right:78px}
 .pwbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 10px}
@@ -454,8 +458,9 @@ function vPhoto(){
     <div class="actions"><button class="btn dark" onclick="runOcr()" ${P.busy?'disabled':''}>글자 읽기</button><span id="ocrmsg" class="muted">${esc(P.msg||'')}</span></div>
   </div>`:''}
   <div class="card">
-    <label class="muted label">읽은 글자 · 한 줄에 단어 하나씩 (예: apple 사과, 또는 apple : 사과). 틀린 부분은 직접 고쳐 주세요.</label>
-    <textarea rows="10" placeholder="사진을 읽으면 여기에 글자가 나와요. 직접 입력해도 됩니다." oninput="P.text=this.value">${esc(P.text)}</textarea>
+    <label class="muted label">읽은 글자 · 영어는 단어, 한글은 뜻으로 자동 분류해요. 틀린 부분은 직접 고쳐 주세요.</label>
+    <textarea rows="10" placeholder="사진을 읽으면 여기에 글자가 나와요. 직접 입력해도 됩니다." oninput="P.text=this.value;updatePreview()">${esc(P.text)}</textarea>
+    <div id="pvw">${previewHtml()}</div>
     <div class="actions"><button class="btn dark" onclick="usePhotoText()">단어로 넣기</button></div>
   </div>`;
 }
@@ -528,19 +533,41 @@ async function runOcr(){
   P.busy=false;
   render();
 }
-function parseLine(raw){
-  const l=raw.trim();
-  let m=l.match(/^(.+?)\s*[\t|:=]\s*(.+)$/)||l.match(/^(.+?)\s+-\s+(.+)$/);
-  if(m)return {w:m[1].trim(),m:m[2].trim()};
-  const sp=l.replace(/\s+/g,' ');
-  m=sp.match(/^([A-Za-z][A-Za-z'\- ]*?)\s+([\uAC00-\uD7A3].*)$/);
-  if(m)return {w:m[1].trim(),m:m[2].trim()};
-  m=sp.match(/^(\S+)\s+(.+)$/);
-  if(m)return {w:m[1],m:m[2]};
-  return {w:sp,m:''};
+/* 영어는 단어, 한글은 뜻으로 분류 */
+function classifyLines(text){
+  const lines=(text||'').split('\n').map(l=>l.trim()).filter(Boolean);
+  const rows=[];
+  let pending=null;
+  for(const raw of lines){
+    const l=raw.replace(/^\s*\d+\s*[.)]\s*/,'').replace(/\s+/g,' ').trim();
+    const hasEn=/[A-Za-z]/.test(l);
+    const hasKo=/[\uAC00-\uD7A3]/.test(l);
+    if(!hasEn&&!hasKo)continue;
+    if(hasEn){
+      const found=l.match(/[A-Za-z][A-Za-z'\- ]*[A-Za-z]|[A-Za-z]/)[0];
+      const en=found.trim();
+      const rest=l.replace(found,' ').replace(/[:=|·,–—\-]+/g,' ').replace(/\s+/g,' ').trim();
+      const row={w:en,m:rest};
+      rows.push(row);
+      pending=rest?null:row;
+    }else{
+      const ko=l.replace(/[:=|·,–—\-]+/g,' ').replace(/\s+/g,' ').trim();
+      if(pending&&!pending.m)pending.m=ko;
+      else rows.push({w:'',m:ko});
+      pending=null;
+    }
+  }
+  return rows;
 }
+function previewHtml(){
+  const rows=classifyLines(P.text);
+  if(!rows.length)return '<div class="muted" style="margin-top:12px">분류된 단어가 여기에 보여요.</div>';
+  return `<div class="pvwhead">단어 → 뜻 (${rows.length}개)</div>`+rows.map(r=>`
+    <div class="pvwrow"><span class="pvwen">${r.w?esc(r.w):'<span class="muted">단어 없음</span>'}</span><span class="pvwko">${r.m?esc(r.m):'<span class="muted">뜻 없음</span>'}</span></div>`).join('');
+}
+function updatePreview(){const el=document.getElementById('pvw');if(el)el.innerHTML=previewHtml();}
 function usePhotoText(){
-  const parsed=(P.text||'').split('\n').map(l=>l.trim()).filter(Boolean).map(parseLine);
+  const parsed=classifyLines(P.text);
   const ed=P.editor||{view:'edit',setId:null,name:'',err:'',rows:[]};
   const kept=(ed.rows||[]).filter(r=>r.w.trim()||r.m.trim());
   ed.rows=kept.concat(parsed.map(r=>({w:r.w,m:r.m,mem:false})));
