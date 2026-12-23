@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>VOCA</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="VOCA">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-512.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f4f4f4;--card:#fff;--line:#e3e3e3;--text:#222;--sub:#808080;--dark:#333;--fs:1}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
+#app{max-width:1100px;margin:0 auto;padding:12px 16px 110px;min-height:100vh}
+h1{font-size:calc(22px*var(--fs));margin:0;font-weight:700}
+h2{font-size:calc(18px*var(--fs));margin:0 0 12px;font-weight:700}
+p{margin:8px 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 16px}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;text-align:center;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
+.muted{color:var(--sub);font-size:calc(14px*var(--fs))}
+.big{font-size:calc(30px*var(--fs));font-weight:700;margin-top:4px}
+.big small{font-size:calc(14px*var(--fs));color:var(--sub);margin-left:4px;font-weight:400}
+.btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:12px 16px;border-radius:12px;font-size:calc(16px*var(--fs));cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn:active{background:#eee}
+.btn.dark{background:var(--dark);color:#fff;border-color:var(--dark)}
+.btn.again{background:#ececec;border-color:#ececec}
+.btn.small{padding:8px 12px;font-size:calc(14px*var(--fs))}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.danger{color:#555;border-color:#bbb}
+.fsbox{display:flex;gap:6px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:calc(17px*var(--fs));font-family:inherit;background:#fff;color:var(--text);min-width:0}
+input:focus{outline:2px solid #bbb;border-color:#bbb}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.actions.col{flex-direction:column}
+.actions.col .btn{width:100%}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.summary .card{margin:0}
+.setgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.setcard{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;cursor:pointer;font-family:inherit;color:var(--text)}
+.setcard:active{background:#f0f0f0}
+.sname{font-size:calc(19px*var(--fs));font-weight:700;margin-bottom:6px;word-break:keep-all}
+.empty{text-align:center;padding:40px 12px;color:var(--sub);background:#fff;border:1px dashed #ccc;border-radius:16px;line-height:1.7;font-size:calc(15px*var(--fs))}
+.tag{font-size:12px;border:1px solid #bbb;border-radius:6px;padding:2px 6px;color:#555;white-space:nowrap}
+.wrow{display:grid;grid-template-columns:30px 1fr 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.wrow:last-child{border-bottom:0}
+.wnum{color:var(--sub);font-size:calc(13px*var(--fs))}
+.wword{font-size:calc(19px*var(--fs));font-weight:700;word-break:break-word}
+.wmean{font-size:calc(17px*var(--fs));color:#444;word-break:break-word}
+.erow{display:grid;grid-template-columns:26px 1fr 1fr 40px;gap:8px;align-items:center;margin-bottom:10px}
+.rows .btn.addrow{width:100%;margin-top:4px}
+.label{display:block;margin-bottom:8px}
+.progress{height:6px;background:#dedede;border-radius:6px;overflow:hidden;margin:4px 0 16px}
+.progress span{display:block;height:100%;background:#555;transition:width .25s}
+.flipcard{min-height:52vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.cardlabel{font-size:calc(14px*var(--fs));color:var(--sub);letter-spacing:.1em}
+.cardtext{font-size:calc(44px*var(--fs));font-weight:700;margin:22px 0 14px;word-break:break-word;line-height:1.3;max-width:100%}
+.cardhint{font-size:calc(14px*var(--fs));color:var(--sub)}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.answers .btn{padding:18px;font-size:calc(18px*var(--fs))}
+.resgrid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px;margin:8px 0 12px}
+.monthnav{display:flex;justify-content:space-between;align-items:center}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.statgrid .card{margin:0}
+.chart{display:flex;align-items:flex-end;gap:10px;height:200px;margin-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px;min-width:0}
+.bval{font-size:calc(12px*var(--fs));color:var(--sub)}
+.btrack{position:relative;width:100%;max-width:48px;flex:1;background:#f0f0f0;border-radius:8px;overflow:hidden}
+.bfill{position:absolute;left:0;right:0;bottom:0;background:#555;border-radius:8px;transition:height .3s}
+.blabel{font-size:calc(13px*var(--fs));color:#555}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{flex:1;max-width:240px;border:0;background:none;padding:14px 8px;font-size:calc(16px*var(--fs));color:var(--sub);cursor:pointer;font-family:inherit}
+nav.tabs button.on{color:var(--text);font-weight:700}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal{width:100%;max-width:420px;margin:0}
+input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle}
+textarea{line-height:1.7;resize:vertical;min-height:160px}
+.photopick{display:block;text-align:center;cursor:pointer}
+.zoombar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.zoombar input{width:auto;flex:1;padding:0}
+.zoombar span{font-size:calc(14px*var(--fs));color:var(--sub);min-width:44px;text-align:center}
+.viewer{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px;background:#fafafa;-webkit-overflow-scrolling:touch}
+.viewer img{display:block;height:auto;max-width:none}
+.ocrline{margin:10px 0 0}
+/* 아이패드 가로·정사각 비율: 넓게 */
+@media (min-width:700px){
+  .setgrid{grid-template-columns:1fr 1fr}
+  .flipcard{min-height:60vh}
+  .cardtext{font-size:calc(64px*var(--fs))}
+  .statgrid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+}
+@media (min-width:1000px){
+  .setgrid{grid-template-columns:1fr 1fr 1fr}
+}
+/* 폰 세로 */
+@media (max-width:420px){
+  #app{padding-left:14px;padding-right:14px}
+  .erow{grid-template-columns:22px 1fr 1fr 36px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+let ME=localStorage.getItem('voca.session')||null;
+let db={sets:[],logs:[]};
+let A={mode:'login',email:'',err:''};
+function dbKey(){return 'voca.data:'+ME;}
+function loadDb(){
+  if(!ME){db={sets:[],logs:[]};return;}
+  db=JSON.parse(localStorage.getItem(dbKey())||'null')||{sets:[],logs:[]};
+  if(!db.logs)db.logs=[];
+}
+const FS=[0.9,1,1.2,1.45];
+let fsIdx=Number(localStorage.getItem('wordapp.fs')||1);
+const $app=document.getElementById('app');
+let S={view:'home'};
+let P={url:null,zoom:2,text:'',busy:false,msg:'',gray:true,editor:null};
+
+function save(){if(ME)localStorage.setItem(dbKey(),JSON.stringify(db));}
+function pad(n){return String(n).padStart(2,'0');}
+function ymOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1);}
+function todayKey(){const d=new Date();return ymOf(d)+'-'+pad(d.getDate());}
+function curMonth(){return ymOf(new Date());}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setById(id){return db.sets.find(s=>s.id===id);}
+function memorizedCount(){return db.sets.reduce((a,s)=>a+s.words.filter(w=>w.mem).length,0);}
+function todayKnown(){return db.logs.filter(l=>l.d===todayKey()).reduce((a,l)=>a+l.k,0);}
+
+function applyFs(){document.documentElement.style.setProperty('--fs',FS[fsIdx]);}
+function changeFs(d){fsIdx=Math.min(FS.length-1,Math.max(0,fsIdx+d));localStorage.setItem('wordapp.fs',fsIdx);render();}
+function go(view,extra){S=Object.assign({view},extra||{});render();window.scrollTo(0,0);}
+
+function render(){
+  applyFs();
+  if(!ME&&S.view!=='auth')S={view:'auth'};
+  const fn={home:vHome,detail:vDetail,edit:vEdit,study:vStudy,result:vResult,stats:vStats,photo:vPhoto,auth:vAuth}[S.view]||vHome;
+  let html=fn();
+  if(S.view==='home'||S.view==='stats'){
+    html+=`<nav class="tabs"><button class="${S.view==='home'?'on':''}" onclick="go('home')">단어 세트</button><button class="${S.view==='stats'?'on':''}" onclick="go('stats')">통계</button></nav>`;
+  }
+  if(S.confirm)html+=vModal();
+  $app.innerHTML=html;
+  if(S.focusLast){const e=document.querySelectorAll('.ew');if(e.length)e[e.length-1].focus();S.focusLast=false;}
+}
+
+/* 홈 */
+function vHome(){
+  const cards=db.sets.length?db.sets.map(s=>`
+    <button class="setcard" onclick="go('detail',{setId:'${s.id}'})">
+      <div class="sname">${esc(s.name)}</div>
+      <div class="muted">${s.words.length}개 단어 · 외운 ${s.words.filter(w=>w.mem).length}개</div>
+    </button>`).join(''):
+    `<div class="empty">아직 만든 세트가 없어요.<br>아래 <b>+ 새 세트</b>를 눌러 단어와 뜻을 입력해 보세요.</div>`;
+  return `
+  <header class="top"><h1>VOCA</h1>
+    <div class="fsbox"><button class="btn small" onclick="changeFs(-1)">글자 A−</button><button class="btn small" onclick="changeFs(1)">A+</button><button class="btn small" onclick="logout()">로그아웃</button></div></header>
+  <div class="summary">
+    <div class="card"><div class="muted">오늘 외운 단어</div><div class="big">${todayKnown()}<small>개</small></div></div>
+    <div class="card"><div class="muted">누적 외운 단어</div><div class="big">${memorizedCount()}<small>개</small></div></div>
+  </div>
+  <div class="sectionhead"><h2>내 단어 세트</h2><button class="btn dark" onclick="newSet()">+ 새 세트</button></div>
+  <div class="setgrid">${cards}</div>`;
+}
+
+/* 세트 상세 */
+function vDetail(){
+  const s=setById(S.setId);
+  if(!s){S={view:'home'};return vHome();}
+  const list=s.words.map((w,i)=>`
+    <div class="wrow">
+      <span class="wnum">${i+1}</span>
+      <span class="wword">${esc(w.w)}</span>
+      <span class="wmean">${esc(w.m)}</span>
+      ${w.mem?'<span class="tag">외움</span>':'<span></span>'}
+    </div>`).join('');
+  return `
+  <header class="top"><button class="btn small" onclick="go('home')">← 목록</button><h1 class="ell">${esc(s.name)}</h1><span style="width:56px"></span></header>
+  <div class="card">
+    <div class="muted">${s.words.length}개 단어 · 외운 ${s.words.filter(w=>w.mem).length}개</div>
+    <div class="actions">
+      <button class="btn dark" onclick="startStudy(null,'learn')" ${s.words.length?'':'disabled'}>외우기</button>
+      <button class="btn dark" onclick="startStudy(null,'spell')" ${s.words.length?'':'disabled'}>스펠 쓰기</button>
+      <button class="btn" onclick="openEdit('${s.id}')">편집</button>
+      <button class="btn danger" onclick="S.confirm=true;render()">세트 삭제</button>
+    </div>
+  </div>
+  <div class="card">${list||'<div class="muted">단어가 없어요.</div>'}</div>`;
+}
+
+function vModal(){
+  return `<div class="overlay"><div class="card modal">
+    <h2>세트를 삭제할까요?</h2>
+    <p class="muted">단어 목록과 외움 표시는 사라집니다. 지난 학습 기록은 통계에 그대로 남아요.</p>
+    <div class="actions"><button class="btn" onclick="S.confirm=false;render()">취소</button><button class="btn dark" onclick="deleteSet()">삭제</button></div>
+  </div></div>`;
+}
+function deleteSet(){
+  db.sets=db.sets.filter(s=>s.id!==S.setId);
+  save();
+  go('home');
+}
+
+/* 세트 만들기·편집 */
+function newSet(){
+  S={view:'edit',setId:null,name:'',err:'',rows:[{w:'',m:'',mem:false},{w:'',m:'',mem:false},{w:'',m:'',mem:false}]};
+  render();
+}
+function openEdit(id){
+  const s=setById(id);
+  S={view:'edit',setId:id,name:s.name,err:'',rows:s.words.map(w=>({w:w.w,m:w.m,mem:!!w.mem}))};
+  render();
+}
+function vEdit(){
+  const rows=S.rows.map((r,i)=>`
+    <div class="erow">
+      <span class="wnum">${i+1}</span>
+      <input class="ew" placeholder="단어" value="${esc(r.w)}" oninput="S.rows[${i}].w=this.value">
+      <input class="em" placeholder="뜻" value="${esc(r.m)}" oninput="S.rows[${i}].m=this.value">
+      <button class="btn small" onclick="delRow(${i})" aria-label="줄 삭제">✕</button>
+    </div>`).join('');
+  const back=S.setId?`go('detail',{setId:'${S.setId}'})`:`go('home')`;
+  return `
+  <header class="top"><button class="btn small" onclick="${back}">취소</button><h1>${S.setId?'세트 편집':'새 세트'}</h1><button class="btn dark small" onclick="saveSet()">저장</button></header>
+  <div class="card"><label class="muted label">세트 이름</label><input value="${esc(S.name)}" placeholder="예: 여행 영어 단어" oninput="S.name=this.value"></div>
+  <div class="card rows">
+    <div class="muted" style="margin-bottom:12px">단어와 뜻을 한 줄씩 입력하세요. 뜻이 비어 있는 줄은 저장되지 않아요.</div>
+    ${rows}
+    <button class="btn photopick" style="width:100%;margin-top:4px" onclick="openPhoto()">📷 사진으로 단어 입력</button>
+    <button class="btn addrow" onclick="addRow()">+ 단어 추가</button>
+    ${S.err?`<p style="color:#333;font-weight:700">${esc(S.err)}</p>`:''}
+  </div>`;
+}
+function addRow(){S.rows.push({w:'',m:'',mem:false});S.focusLast=true;render();}
+function delRow(i){S.rows.splice(i,1);if(!S.rows.length)S.rows.push({w:'',m:'',mem:false});render();}
+function saveSet(){
+  const name=(S.name||'').trim();
+  const words=S.rows.map(r=>({w:r.w.trim(),m:r.m.trim(),mem:!!r.mem})).filter(r=>r.w&&r.m);
+  if(!name){S.err='세트 이름을 입력해 주세요.';render();return;}
+  if(!words.length){S.err='단어와 뜻을 한 쌍 이상 입력해 주세요.';render();return;}
+  if(S.setId){
+    const s=setById(S.setId);
+    s.name=name;s.words=words;
+  }else{
+    db.sets.unshift({id:Date.now().toString(36),name,words,created:todayKey()});
+  }
+  save();
+  if(S.setId) go('detail',{setId:S.setId});
+  else go('home');
+}
+
+/* 외우기 */
+function startStudy(list,mode){
+  const s=setById(S.setId);
+  if(!s)return;
+  const queue=(list&&list.length)?list.slice():s.words.map((_,i)=>i);
+  if(!queue.length)return;
+  S={view:'study',mode:mode||'learn',setId:s.id,queue,pos:0,flip:false,again:[],known:0,againCount:0,typed:'',feedback:null};
+  render();
+  window.scrollTo(0,0);
+}
+function vStudy(){
+  if(S.mode==='spell')return vSpell();
+  const s=setById(S.setId);
+  if(!s){S={view:'home'};return vHome();}
+  const w=s.words[S.queue[S.pos]];
+  const total=S.queue.length;
+  return `
+  <header class="top"><button class="btn small" onclick="go('detail',{setId:'${s.id}'})">나가기</button>
+    <div class="muted">${S.pos+1} / ${total}</div>
+    <div class="fsbox"><button class="btn small" onclick="changeFs(-1)">A−</button><button class="btn small" onclick="changeFs(1)">A+</button></div></header>
+  <div class="progress"><span style="width:${S.pos/total*100}%"></span></div>
+  <div class="flipcard" onclick="flip()">
+    <div class="cardlabel">${S.flip?'뜻':'단어'}</div>
+    <div class="cardtext">${esc(S.flip?w.m:w.w)}</div>
+    <div class="cardhint">${S.flip?'다시 탭하면 단어가 보여요':'탭하면 뜻이 보여요'}</div>
+  </div>
+  <div class="answers">
+    <button class="btn again" onclick="answer(false)">다시 볼래요</button>
+    <button class="btn dark" onclick="answer(true)">외웠어요</button>
+  </div>`;
+}
+function flip(){S.flip=!S.flip;render();}
+function answer(known){
+  const s=setById(S.setId);
+  const idx=S.queue[S.pos];
+  const w=s.words[idx];
+  if(known){w.mem=true;S.known++;}
+  else{S.again.push(idx);S.againCount++;}
+  db.logs.push({d:todayKey(),k:known?1:0,a:known?0:1});
+  save();
+  S.pos++;S.flip=false;S.typed='';S.feedback=null;
+  if(S.pos>=S.queue.length)S.view='result';
+  render();
+  window.scrollTo(0,0);
+}
+function vResult(){
+  const s=setById(S.setId);
+  if(!s){S={view:'home'};return vHome();}
+  const retry=S.again.slice();
+  return `
+  <header class="top"><h1 class="ell">학습 완료</h1></header>
+  <div class="card">
+    <div class="resgrid">
+      <div><div class="muted">외웠어요</div><div class="big">${S.known}</div></div>
+      <div><div class="muted">다시 볼래요</div><div class="big">${S.againCount}</div></div>
+      <div><div class="muted">전체</div><div class="big">${S.queue.length}</div></div>
+    </div>
+    <div class="actions col">
+      ${retry.length?`<button class="btn dark" onclick='startStudy(${JSON.stringify(retry)},"${S.mode}")'>다시 볼 ${retry.length}개만 외우기</button>`:'<div class="muted" style="text-align:center;padding:8px">모두 외웠어요!</div>'}
+      <button class="btn" onclick="startStudy(null,S.mode)">처음부터 다시</button>
+      <button class="btn" onclick="go('detail',{setId:'${s.id}'})">세트로 돌아가기</button>
+    </div>
+  </div>`;
+}
+
+/* 통계 */
+function shiftMonth(m,delta){
+  const [y,mo]=m.split('-').map(Number);
+  const d=new Date(y,mo-1+delta,1);
+  return ymOf(d);
+}
+function moveMonth(delta){
+  const next=shiftMonth(S.month||curMonth(),delta);
+  if(next>curMonth())return;
+  S.month=next;render();
+}
+function vStats(){
+  const m=S.month||curMonth();
+  const logs=db.logs.filter(l=>l.d.startsWith(m));
+  const days=new Set(logs.map(l=>l.d)).size;
+  const studied=logs.reduce((a,l)=>a+l.k+l.a,0);
+  const known=logs.reduce((a,l)=>a+l.k,0);
+  const totalDays=new Set(db.logs.map(l=>l.d)).size;
+  const months=[];
+  for(let i=5;i>=0;i--)months.push(shiftMonth(curMonth(),-i));
+  const series=months.map(mm=>db.logs.filter(l=>l.d.startsWith(mm)).reduce((a,l)=>a+l.k+l.a,0));
+  const max=Math.max(1,...series);
+  const bars=months.map((mm,i)=>`
+    <div class="bar">
+      <div class="bval">${series[i]}</div>
+      <div class="btrack"><div class="bfill" style="height:${series[i]/max*100}%"></div></div>
+      <div class="blabel">${Number(mm.slice(5))}월</div>
+    </div>`).join('');
+  const [y,mo]=m.split('-');
+  const isNow=m>=curMonth();
+  return `
+  <header class="top"><h1>통계</h1></header>
+  <div class="card monthnav">
+    <button class="btn small" onclick="moveMonth(-1)">‹ 이전</button>
+    <strong>${y}년 ${Number(mo)}월</strong>
+    <button class="btn small" onclick="moveMonth(1)" ${isNow?'disabled':''}>다음 ›</button>
+  </div>
+  <div class="statgrid">
+    <div class="card"><div class="muted">이번 달 학습 일수</div><div class="big">${days}<small>일</small></div></div>
+    <div class="card"><div class="muted">이번 달 본 단어</div><div class="big">${studied}<small>개</small></div></div>
+    <div class="card"><div class="muted">이번 달 외운 단어</div><div class="big">${known}<small>개</small></div></div>
+    <div class="card"><div class="muted">누적 외운 단어</div><div class="big">${memorizedCount()}<small>개</small></div></div>
+    <div class="card"><div class="muted">총 학습 일수</div><div class="big">${totalDays}<small>일</small></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h2>최근 6개월 학습량</h2><div class="chart">${bars}</div></div>`;
+}
+
+/* 사진으로 단어 입력 */
+function openPhoto(){
+  P={url:null,zoom:2,text:'',busy:false,msg:'',gray:true,editor:JSON.parse(JSON.stringify(S))};
+  S={view:'photo'};
+  render();
+}
+function resetPhoto(){
+  if(P.url)URL.revokeObjectURL(P.url);
+  P={url:null,zoom:2,text:'',busy:false,msg:'',gray:true,editor:null};
+}
+function closePhoto(){
+  const back=P.editor||{view:'home'};
+  resetPhoto();
+  S=back;
+  render();
+}
+function pickPhoto(input){
+  const file=input.files&&input.files[0];
+  if(!file)return;
+  if(P.url)URL.revokeObjectURL(P.url);
+  P.url=URL.createObjectURL(file);
+  P.text='';P.msg='사진을 확대해서 글자를 확인해 보세요.';
+  P.zoom=2;
+  render();
+}
+function setZoom(v){
+  P.zoom=Number(v);
+  const im=document.getElementById('pimg');
+  if(im)im.style.width=(P.zoom*100)+'%';
+  const z=document.getElementById('zoomv');
+  if(z)z.textContent=Math.round(P.zoom*100)+'%';
+}
+function vPhoto(){
+  return `
+  <header class="top"><button class="btn small" onclick="closePhoto()">← 돌아가기</button><h1>사진으로 입력</h1><span style="width:70px"></span></header>
+  <div class="card">
+    <label class="btn dark photopick">📷 사진 고르거나 찍기<input type="file" accept="image/*" capture="environment" onchange="pickPhoto(this)" style="display:none"></label>
+    <p class="muted">단어장이나 책 사진을 올리면 글자를 읽어 줘요. 작은 글씨는 확대 막대를 밀어서 크게 보고 확인하세요.</p>
+  </div>
+  ${P.url?`
+  <div class="card">
+    <div class="zoombar"><span>확대</span><input type="range" min="1" max="5" step="0.25" value="${P.zoom}" oninput="setZoom(this.value)"><span id="zoomv">${Math.round(P.zoom*100)}%</span></div>
+    <div class="viewer"><img id="pimg" src="${P.url}" alt="올린 사진" style="width:${P.zoom*100}%"></div>
+    <label class="muted" style="display:block;margin-top:12px"><input type="checkbox" ${P.gray?'checked':''} onchange="P.gray=this.checked"> 글씨 선명하게 (흑백·대비 보정)</label>
+    <div class="actions"><button class="btn dark" onclick="runOcr()" ${P.busy?'disabled':''}>글자 읽기</button><span id="ocrmsg" class="muted">${esc(P.msg||'')}</span></div>
+  </div>`:''}
+  <div class="card">
+    <label class="muted label">읽은 글자 · 한 줄에 단어 하나씩 (예: apple 사과, 또는 apple : 사과). 틀린 부분은 직접 고쳐 주세요.</label>
+    <textarea rows="10" placeholder="사진을 읽으면 여기에 글자가 나와요. 직접 입력해도 됩니다." oninput="P.text=this.value">${esc(P.text)}</textarea>
+    <div class="actions"><button class="btn dark" onclick="usePhotoText()">단어로 넣기</button></div>
+  </div>`;
+}
+let tessPromise=null;
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  if(!tessPromise){
+    tessPromise=new Promise((res,rej)=>{
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload=res;
+      s.onerror=()=>{tessPromise=null;rej(new Error('글자 읽기 엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));};
+      document.head.appendChild(s);
+    });
+  }
+  return tessPromise;
+}
+function prepareCanvas(url,gray){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const w=img.naturalWidth,h=img.naturalHeight;
+      const k=Math.min(3,Math.max(0.5,2400/Math.max(w,h)));
+      const cv=document.createElement('canvas');
+      cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+      const ctx=cv.getContext('2d');
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(img,0,0,cv.width,cv.height);
+      if(gray){
+        const d=ctx.getImageData(0,0,cv.width,cv.height);
+        const px=d.data;const hist=new Uint32Array(256);
+        for(let i=0;i<px.length;i+=4){
+          const g=Math.round(0.299*px[i]+0.587*px[i+1]+0.114*px[i+2]);
+          px[i]=px[i+1]=px[i+2]=g;hist[g]++;
+        }
+        const total=cv.width*cv.height;let acc=0,lo=0,hi=255;
+        for(let v=0;v<256;v++){acc+=hist[v];if(acc>total*0.01){lo=v;break;}}
+        acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>total*0.01){hi=v;break;}}
+        const span=Math.max(1,hi-lo);
+        for(let i=0;i<px.length;i+=4){
+          let v=(px[i]-lo)*255/span;v=v<0?0:v>255?255:v;
+          px[i]=px[i+1]=px[i+2]=v;
+        }
+        ctx.putImageData(d,0,0);
+      }
+      res(cv);
+    };
+    img.onerror=()=>rej(new Error('사진을 불러오지 못했어요.'));
+    img.src=url;
+  });
+}
+async function runOcr(){
+  if(!P.url||P.busy)return;
+  P.busy=true;P.msg='엔진 준비 중...';render();
+  try{
+    await loadTesseract();
+    const canvas=await prepareCanvas(P.url,P.gray);
+    const res=await Tesseract.recognize(canvas,'kor+eng',{logger:m=>{
+      const el=document.getElementById('ocrmsg');
+      if(el&&m.status){
+        const label=m.status==='recognizing text'?'글자 읽는 중':'준비 중';
+        el.textContent=label+' '+Math.round((m.progress||0)*100)+'%';
+      }
+    }});
+    P.text=res.data.text.split('\n').map(s=>s.trim()).filter(Boolean).join('\n');
+    P.msg='다 읽었어요. 틀린 글자는 아래에서 고쳐 주세요.';
+  }catch(e){
+    P.msg=e.message||'글자를 읽지 못했어요.';
+  }
+  P.busy=false;
+  render();
+}
+function parseLine(raw){
+  const l=raw.trim();
+  let m=l.match(/^(.+?)\s*[\t|:=]\s*(.+)$/)||l.match(/^(.+?)\s+-\s+(.+)$/);
+  if(m)return {w:m[1].trim(),m:m[2].trim()};
+  const sp=l.replace(/\s+/g,' ');
+  m=sp.match(/^([A-Za-z][A-Za-z'\- ]*?)\s+([\uAC00-\uD7A3].*)$/);
+  if(m)return {w:m[1].trim(),m:m[2].trim()};
+  m=sp.match(/^(\S+)\s+(.+)$/);
+  if(m)return {w:m[1],m:m[2]};
+  return {w:sp,m:''};
+}
+function usePhotoText(){
+  const parsed=(P.text||'').split('\n').map(l=>l.trim()).filter(Boolean).map(parseLine);
+  const ed=P.editor||{view:'edit',setId:null,name:'',err:'',rows:[]};
+  const kept=(ed.rows||[]).filter(r=>r.w.trim()||r.m.trim());
+  ed.rows=kept.concat(parsed.map(r=>({w:r.w,m:r.m,mem:false})));
+  if(!ed.rows.length)ed.rows=[{w:'',m:'',mem:false}];
+  ed.view='edit';
+  resetPhoto();
+  S=ed;
+  render();
+}
+
+/* 스펠 쓰기 */
+function curSpellWord(){const s=setById(S.setId);return s.words[S.queue[S.pos]].w;}
+function letterCount(){return curSpellWord().replace(/[^A-Za-z]/g,'').length;}
+function typeKey(k){
+  if(S.feedback)return;
+  if(k==='BACK')S.typed=S.typed.slice(0,-1);
+  else if(S.typed.length<letterCount())S.typed+=k;
+  render();
+}
+function checkSpell(){
+  if(S.feedback)return;
+  const target=curSpellWord().replace(/[^A-Za-z]/g,'').toLowerCase();
+  S.feedback={ok:S.typed.toLowerCase()===target};
+  render();
+}
+document.addEventListener('keydown',e=>{
+  if(S.view!=='study'||S.mode!=='spell'||S.feedback)return;
+  if(e.key==='Enter'){e.preventDefault();checkSpell();}
+  else if(e.key==='Backspace'){e.preventDefault();typeKey('BACK');}
+  else if(/^[a-zA-Z]$/.test(e.key)){typeKey(e.key.toLowerCase());}
+});
+const KB=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['z','x','c','v','b','n','m']];
+function vSpell(){
+  const s=setById(S.setId);
+  if(!s){S={view:'home'};return vHome();}
+  const w=s.words[S.queue[S.pos]];
+  const total=S.queue.length;
+  const target=w.w;
+  const n=letterCount();
+  const boxes=Array.from({length:n},(_,i)=>{
+    let cls='sbox';
+    if(S.feedback)cls+=S.feedback.ok?' ok':' bad';
+    return `<span class="${cls}">${esc(S.typed[i]||'')}</span>`;
+  }).join('');
+  const dis=S.feedback?'disabled':'';
+  const keys=KB.map(row=>`<div class="krow">${row.map(k=>`<button class="key" onclick="typeKey('${k}')" ${dis}>${k}</button>`).join('')}</div>`).join('');
+  const fb=S.feedback?`
+    <div class="fb">${S.feedback.ok?'정답이에요!':'아쉬워요. 정답: <b>'+esc(target)+'</b>'}</div>
+    <div class="actions"><button class="btn dark" style="width:100%" onclick="answer(${S.feedback.ok})">다음</button></div>`:'';
+  return `
+  <header class="top"><button class="btn small" onclick="go('detail',{setId:'${s.id}'})">나가기</button>
+    <div class="muted">${S.pos+1} / ${total}</div><span style="width:56px"></span></header>
+  <div class="progress"><span style="width:${S.pos/total*100}%"></span></div>
+  <div class="card spellcard">
+    <div class="cardlabel">뜻을 보고 영어 단어를 쓰세요</div>
+    <div class="cardtext spellmean">${esc(w.m)}</div>
+    <div class="boxes">${boxes}</div>
+    ${fb}
+  </div>
+  <div class="kb">
+    ${keys}
+    <div class="krow"><button class="key wide" onclick="typeKey('BACK')" ${dis}>⌫ 지우기</button><button class="key wide dark" onclick="checkSpell()" ${dis}>확인</button></div>
+  </div>`;
+}
+
+/* 로그인 */
+function hashPw(pw,salt){
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw)).then(d=>
+    Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,'0')).join(''));
+}
+function users(){return JSON.parse(localStorage.getItem('voca.users')||'{}');}
+function setAuthMode(m){A.mode=m;A.err='';render();}
+function vAuth(){
+  const su=A.mode==='signup';
+  return `
+  <header class="top"><h1>VOCA</h1><span></span></header>
+  <div class="card authcard">
+    <div class="seg"><button class="${su?'':'on'}" onclick="setAuthMode('login')">로그인</button><button class="${su?'on':''}" onclick="setAuthMode('signup')">회원가입</button></div>
+    <label class="muted label">이메일</label>
+    <input id="aEmail" type="email" autocomplete="email" value="${esc(A.email)}" placeholder="you@example.com">
+    <label class="muted label" style="margin-top:12px">비밀번호 (6자 이상)</label>
+    <input id="aPw" type="password" autocomplete="${su?'new-password':'current-password'}">
+    ${su?`<label class="muted label" style="margin-top:12px">비밀번호 확인</label><input id="aPw2" type="password" autocomplete="new-password">`:''}
+    <p style="color:#333;font-weight:700;min-height:22px">${esc(A.err||'')}</p>
+    <button class="btn dark" style="width:100%" onclick="submitAuth()">${su?'가입하고 시작하기':'로그인'}</button>
+    <p class="muted" style="margin-top:12px;line-height:1.6">계정과 단어장은 이 기기의 브라우저에 저장돼요. 다른 기기와는 자동으로 동기화되지 않아요.</p>
+  </div>`;
+}
+async function submitAuth(){
+  const email=document.getElementById('aEmail').value.trim().toLowerCase();
+  const pw=document.getElementById('aPw').value;
+  const pw2=document.getElementById('aPw2')?document.getElementById('aPw2').value:null;
+  A.email=email;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){A.err='이메일 형식을 확인해 주세요.';return render();}
+  if(pw.length<6){A.err='비밀번호는 6자 이상이어야 해요.';return render();}
+  const us=users();
+  try{
+    if(A.mode==='signup'){
+      if(pw!==pw2){A.err='비밀번호가 서로 달라요.';return render();}
+      if(us[email]){A.err='이미 가입된 이메일이에요. 로그인해 주세요.';return render();}
+      const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).join('-');
+      us[email]={salt,hash:await hashPw(pw,salt)};
+      localStorage.setItem('voca.users',JSON.stringify(us));
+    }else{
+      const u=us[email];
+      if(!u||(await hashPw(pw,u.salt))!==u.hash){A.err='이메일이나 비밀번호가 맞지 않아요.';return render();}
+    }
+  }catch(e){A.err='이 브라우저에서는 로그인을 쓸 수 없어요. https 주소로 열어 주세요.';return render();}
+  loginAs(email);
+}
+function loginAs(email){
+  ME=email;localStorage.setItem('voca.session',email);
+  loadDb();
+  A={mode:'login',email:'',err:''};
+  S={view:'home'};
+  render();
+}
+function logout(){
+  ME=null;localStorage.removeItem('voca.session');
+  loadDb();
+  S={view:'auth'};
+  render();
+}
+
+loadDb();
+render();
+</script>
+</body>
+</html>
