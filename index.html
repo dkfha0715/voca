@@ -87,6 +87,9 @@ textarea{line-height:1.7;resize:vertical;min-height:160px}
 .viewer{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px;background:#fafafa;-webkit-overflow-scrolling:touch}
 .viewer img{display:block;height:auto;max-width:none}
 .ocrline{margin:10px 0 0}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:78px}
+.pwbtn{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 10px}
 /* 아이패드 가로·정사각 비율: 넓게 */
 @media (min-width:700px){
   .setgrid{grid-template-columns:1fr 1fr}
@@ -178,10 +181,10 @@ function go(view,extra){S=Object.assign({view},extra||{});render();window.scroll
 function render(){
   applyFs();
   if(!ME&&S.view!=='auth')S={view:'auth'};
-  const fn={home:vHome,detail:vDetail,edit:vEdit,study:vStudy,result:vResult,stats:vStats,photo:vPhoto,auth:vAuth}[S.view]||vHome;
+  const fn={home:vHome,detail:vDetail,edit:vEdit,study:vStudy,result:vResult,stats:vStats,photo:vPhoto,auth:vAuth,settings:vSettings}[S.view]||vHome;
   let html=fn();
-  if(S.view==='home'||S.view==='stats'){
-    html+=`<nav class="tabs"><button class="${S.view==='home'?'on':''}" onclick="go('home')">단어 세트</button><button class="${S.view==='stats'?'on':''}" onclick="go('stats')">통계</button></nav>`;
+  if(S.view==='home'||S.view==='stats'||S.view==='settings'){
+    html+=`<nav class="tabs"><button class="${S.view==='home'?'on':''}" onclick="go('home')">단어 세트</button><button class="${S.view==='stats'?'on':''}" onclick="go('stats')">통계</button><button class="${S.view==='settings'?'on':''}" onclick="go('settings')">개인 설정</button></nav>`;
   }
   if(S.confirm)html+=vModal();
   $app.innerHTML=html;
@@ -197,8 +200,7 @@ function vHome(){
     </button>`).join(''):
     `<div class="empty">아직 만든 세트가 없어요.<br>아래 <b>+ 새 세트</b>를 눌러 단어와 뜻을 입력해 보세요.</div>`;
   return `
-  <header class="top"><h1>VOCA</h1>
-    <div class="fsbox"><button class="btn small" onclick="changeFs(-1)">글자 A−</button><button class="btn small" onclick="changeFs(1)">A+</button><button class="btn small" onclick="logout()">로그아웃</button></div></header>
+  <header class="top"><h1>VOCA</h1></header>
   <div class="summary">
     <div class="card"><div class="muted">오늘 외운 단어</div><div class="big">${todayKnown()}<small>개</small></div></div>
     <div class="card"><div class="muted">누적 외운 단어</div><div class="big">${memorizedCount()}<small>개</small></div></div>
@@ -312,7 +314,7 @@ function vStudy(){
   return `
   <header class="top"><button class="btn small" onclick="go('detail',{setId:'${s.id}'})">나가기</button>
     <div class="muted">${S.pos+1} / ${total}</div>
-    <div class="fsbox"><button class="btn small" onclick="changeFs(-1)">A−</button><button class="btn small" onclick="changeFs(1)">A+</button></div></header>
+    <span style="width:56px"></span></header>
   <div class="progress"><span style="width:${S.pos/total*100}%"></span></div>
   <div class="flipcard" onclick="flip()">
     <div class="cardlabel">${S.flip?'뜻':'단어'}</div>
@@ -610,53 +612,34 @@ function hashPw(pw,salt){
     Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,'0')).join(''));
 }
 function users(){return JSON.parse(localStorage.getItem('voca.users')||'{}');}
-function setAuthMode(m){A.mode=m;A.err='';render();}
 function vAuth(){
-  const su=A.mode==='signup';
   return `
   <header class="top"><h1>VOCA</h1><span></span></header>
   <div class="card authcard">
-    <div class="seg"><button class="${su?'':'on'}" onclick="setAuthMode('login')">로그인</button><button class="${su?'on':''}" onclick="setAuthMode('signup')">회원가입</button></div>
     <label class="muted label">이메일</label>
     <input id="aEmail" type="email" autocomplete="email" value="${esc(A.email)}" placeholder="you@example.com">
-    <label class="muted label" style="margin-top:12px">비밀번호 (6자 이상)</label>
-    <input id="aPw" type="password" autocomplete="${su?'new-password':'current-password'}">
-    ${su?`<label class="muted label" style="margin-top:12px">비밀번호 확인</label><input id="aPw2" type="password" autocomplete="new-password">`:''}
+    <label class="muted label" style="margin-top:12px">비밀번호</label>
+    <div class="pwwrap"><input id="aPw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()"><button id="pwToggle" class="btn small pwbtn" type="button" onclick="togglePw()">보기</button></div>
     <p style="color:#333;font-weight:700;min-height:22px">${esc(A.err||'')}</p>
-    <button class="btn dark" style="width:100%" onclick="submitAuth()">${su?'가입하고 시작하기':'로그인'}</button>
-    <p class="muted" style="margin-top:12px;line-height:1.6">계정과 단어장은 이 기기의 브라우저에 저장돼요. 다른 기기와는 자동으로 동기화되지 않아요.</p>
+    <button class="btn dark" style="width:100%" onclick="submitAuth()">로그인</button>
   </div>`;
 }
 async function submitAuth(){
   const email=document.getElementById('aEmail').value.trim().toLowerCase();
   const pw=document.getElementById('aPw').value;
-  const pw2=document.getElementById('aPw2')?document.getElementById('aPw2').value:null;
   A.email=email;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){A.err='이메일 형식을 확인해 주세요.';return render();}
   if(pw.length<6){A.err='비밀번호는 6자 이상이어야 해요.';return render();}
   if(window.VOCA_SERVER){
     try{
-      if(A.mode==='signup'){
-        if(pw!==pw2){A.err='비밀번호가 서로 달라요.';return render();}
-        await VOCA_SERVER.signup(email,pw);
-      }else{
-        await VOCA_SERVER.login(email,pw);
-      }
+      await VOCA_SERVER.login(email,pw);
     }catch(e){A.err=serverMsg(e);return render();}
     return;
   }
   const us=users();
   try{
-    if(A.mode==='signup'){
-      if(pw!==pw2){A.err='비밀번호가 서로 달라요.';return render();}
-      if(us[email]){A.err='이미 가입된 이메일이에요. 로그인해 주세요.';return render();}
-      const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).join('-');
-      us[email]={salt,hash:await hashPw(pw,salt)};
-      localStorage.setItem('voca.users',JSON.stringify(us));
-    }else{
-      const u=us[email];
-      if(!u||(await hashPw(pw,u.salt))!==u.hash){A.err='이메일이나 비밀번호가 맞지 않아요.';return render();}
-    }
+    const u=us[email];
+    if(!u||(await hashPw(pw,u.salt))!==u.hash){A.err='이메일이나 비밀번호가 맞지 않아요.';return render();}
   }catch(e){A.err='이 브라우저에서는 로그인을 쓸 수 없어요. https 주소로 열어 주세요.';return render();}
   loginAs(email);
 }
@@ -675,6 +658,38 @@ function logout(){
   render();
 }
 
+function togglePw(){
+  const i=document.getElementById('aPw');
+  const show=i.type==='password';
+  i.type=show?'text':'password';
+  document.getElementById('pwToggle').textContent=show?'숨기기':'보기';
+}
+function vSettings(){
+  const where=window.VOCA_SERVER?'온라인 서버에 저장 (여러 기기에서 함께 보여요)':'이 기기 브라우저에만 저장';
+  return `
+  <header class="top"><h1>개인 설정</h1><span></span></header>
+  <div class="card">
+    <h2>계정</h2>
+    <div class="muted">로그인한 이메일</div>
+    <div style="font-weight:700;margin:4px 0 14px;word-break:break-all">${esc(ME||'')}</div>
+    <div class="muted">저장 방식</div>
+    <div style="margin:4px 0 16px">${where}</div>
+    <button class="btn danger" style="width:100%" onclick="logout()">로그아웃</button>
+  </div>
+  <div class="card">
+    <h2>글자 크기</h2>
+    <div class="muted">현재 ${Math.round(FS[fsIdx]*100)}%</div>
+    <div class="actions">
+      <button class="btn" onclick="changeFs(-1)" ${fsIdx<=0?'disabled':''}>작게 (A−)</button>
+      <button class="btn" onclick="changeFs(1)" ${fsIdx>=FS.length-1?'disabled':''}>크게 (A+)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>정보</h2>
+    <div class="muted">앱 이름: VOCA</div>
+    <div style="margin-top:8px">단어 세트 ${db.sets.length}개 · 누적 외운 단어 ${memorizedCount()}개</div>
+  </div>`;
+}
 window.addEventListener('voca-ready',()=>{
   if(window.VOCA_SERVER){
     ME=null;
