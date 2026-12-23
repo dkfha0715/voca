@@ -702,7 +702,14 @@ render();
 <script type="module">
 // 서버 로그인 설정: 아래 null을 Firebase 설정 객체로 바꾸면 서버 로그인과 기기 간 동기화가 켜집니다.
 // 예) const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC7nuU2v1DnHxXySlQc_DUTHFILim7dgRw",
+  authDomain: "voca-8c059.firebaseapp.com",
+  projectId: "voca-8c059",
+  storageBucket: "voca-8c059.firebasestorage.app",
+  messagingSenderId: "891443648692",
+  appId: "1:891443648692:web:e655e5717c5f81d4dadfe1"
+};
 
 if (FIREBASE_CONFIG) {
   const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
